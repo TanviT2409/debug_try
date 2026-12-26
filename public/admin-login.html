@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Admin Login</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+  <div class="container" style="max-width: 400px; margin-top: 80px;">
+    <div class="card">
+      <h2>Admin Login</h2>
+      <input type="text" id="user" placeholder="Username" value="admin" />
+      <input type="password" id="pass" placeholder="Password" />
+      <button id="loginBtn" style="width: 100%;">Login</button>
+      <p id="err" style="color: var(--danger); margin-top: 10px;"></p>
+    </div>
+  </div>
+  <script src="js/config.js"></script>
+  <script>
+    document.getElementById('loginBtn').onclick = async () => {
+      const res = await fetch(`${API_BASE}/api/admin/login`, {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: user.value, password: pass.value })
+      });
+      if (res.ok) window.location.href = 'admin-dashboard.html';
+      else document.getElementById('err').textContent = 'Invalid credentials';
+    };
+  </script>
+</body>
+</html>

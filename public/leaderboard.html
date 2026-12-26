@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Live Leaderboard</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h1>Live Leaderboard</h1>
+        <a href="waiting.html" class="btn">Back to Arena</a>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Rank</th><th>Participant</th><th>Total Score</th><th>Completed</th><th>Total Time (s)</th></tr>
+        </thead>
+        <tbody id="boardBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <script src="js/config.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>
+    const myId = localStorage.getItem('participant_id');
+    const socket = io(API_BASE || undefined);
+    function render(rows) {
+      document.getElementById('boardBody').innerHTML = rows.map(r => `
+        <tr class="${r.participant_id === myId ? 'highlight-me' : ''}">
+          <td class="rank-${r.rank <= 3 ? r.rank : ''}">#${r.rank}</td>
+          <td>${r.name}</td>
+          <td><strong>${r.total_score}</strong></td>
+          <td>${r.questions_completed}</td>
+          <td>${r.total_time}s</td>
+        </tr>
+      `).join('');
+    }
+    fetch(`${API_BASE}/api/leaderboard`).then(r => r.json()).then(render);
+    socket.on('leaderboard_update', render);
+  </script>
+</body>
+</html>

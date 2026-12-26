@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Waiting Room</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container" style="max-width: 600px; margin-top: 60px;">
+    <div class="card" style="text-align: center;">
+      <span id="statusBadge" class="badge badge-waiting">Waiting</span>
+      <h1 style="margin-top: 12px;">College Debugging Championship</h1>
+      <p class="muted">Welcome, <strong id="pName"></strong> (<span id="pId"></span>)</p>
+      <div style="margin: 24px 0; font-size: 18px;">
+        Registered Participants: <strong id="pCount">0</strong>
+      </div>
+      <p class="muted">Please stay on this page. You will automatically move to the coding arena when the admin starts a question.</p>
+      <div style="margin-top: 20px;">
+        <a href="leaderboard.html" class="btn">View Live Leaderboard</a>
+      </div>
+    </div>
+  </div>
+  <script src="js/config.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>
+    const pId = localStorage.getItem('participant_id');
+    if (!pId) window.location.href = 'index.html';
+    document.getElementById('pName').textContent = localStorage.getItem('participant_name');
+    document.getElementById('pId').textContent = pId;
+
+    const socket = io(API_BASE || undefined);
+    socket.emit('identify', pId);
+
+    function handleState(state) {
+      document.getElementById('pCount').textContent = state.participant_count;
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = state.status;
+      badge.className = 'badge badge-' + (state.status === 'live' ? 'live' : state.status === 'completed' ? 'completed' : 'waiting');
+      if (state.status === 'live' && state.question) {
+        window.location.href = 'competition.html';
+      } else if (state.status === 'completed') {
+        window.location.href = 'leaderboard.html';
+      }
+    }
+
+    fetch(`${API_BASE}/api/competition/state`).then(r => r.json()).then(handleState);
+    socket.on('competition_state', handleState);
+  </script>
+</body>
+</html>

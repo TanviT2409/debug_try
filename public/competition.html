@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Competition Arena</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="card" style="display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <h2 id="qTitle">Loading question...</h2>
+        <span class="muted">Language: Python 3 | Max Marks: 100 (80 Correctness + 20 Speed)</span>
+      </div>
+      <div style="text-align: right;">
+        <div class="timer" id="timerDisplay">00:00</div>
+        <a href="leaderboard.html" style="font-size: 13px; color: var(--primary);">Live Leaderboard</a>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="card">
+        <h3>Problem Description</h3>
+        <p id="qDesc" style="white-space: pre-wrap; line-height: 1.6; color: var(--muted);"></p>
+        <div id="resultBox" style="margin-top: 20px; padding: 14px; border-radius: 6px; display: none;"></div>
+      </div>
+      <div class="card">
+        <div id="editor" style="height: 400px; border: 1px solid var(--border); border-radius: 6px;"></div>
+        <button id="submitBtn" class="btn-success" style="margin-top: 14px; width: 100%;">Submit Answer</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
+  <script>
+    const pId = localStorage.getItem('participant_id');
+    if (!pId) window.location.href = 'index.html';
+
+    let editor, currentQuestionId, serverDeadline = 0, timeOffset = 0, timerInterval;
+
+    require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs' } });
+    require(['vs/editor/editor.main'], () => {
+      editor = monaco.editor.create(document.getElementById('editor'), {
+        value: '# Loading buggy code...',
+        language: 'python',
+        theme: 'vs-dark',
+        automaticLayout: true,
+        fontSize: 14
+      });
+      loadState();
+    });
+
+    const socket = io(API_BASE || undefined);
+    socket.emit('identify', pId);
+    socket.on('competition_state', (state) => {
+      if (state.status !== 'live') {
+        window.location.href = 'leaderboard.html';
+        return;
+      }
+      applyState(state);
+    });
+
+    function loadState() {
+      fetch(`${API_BASE}/api/competition/state`).then(r => r.json()).then(applyState);
+    }
+
+    function applyState(state) {
+      if (!state.question || state.status !== 'live') {
+        window.location.href = state.status === 'completed' ? 'leaderboard.html' : 'waiting.html';
+        return;
+      }
+      timeOffset = state.server_time - Date.now();
+      serverDeadline = state.question_deadline;
+      if (currentQuestionId !== state.question.id) {
+        currentQuestionId = state.question.id;
+        document.getElementById('qTitle').textContent = state.question.title;
+        document.getElementById('qDesc').textContent = state.question.description;
+        if (editor) editor.setValue(state.question.buggy_code);
+      }
+      clearInterval(timerInterval);
+      timerInterval = setInterval(updateTimer, 500);
+      updateTimer();
+    }
+
+    function updateTimer() {
+      const nowServer = Date.now() + timeOffset;
+      const diffSec = Math.max(0, Math.floor((serverDeadline - nowServer) / 1000));
+      const m = String(Math.floor(diffSec / 60)).padStart(2, '0');
+      const s = String(diffSec % 60).padStart(2, '0');
+      document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+      if (diffSec === 0) {
+        document.getElementById('submitBtn').disabled = true;
+        document.getElementById('submitBtn').textContent = 'Time Expired';
+      }
+    }
+
+    document.getElementById('submitBtn').onclick = async () => {
+      const btn = document.getElementById('submitBtn');
+      const box = document.getElementById('resultBox');
+      btn.disabled = true;
+      btn.textContent = 'Evaluating with Judge0...';
+      box.style.display = 'none';
+
+      const res = await fetch(`${API_BASE}/api/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          participant_id: pId,
+          question_id: currentQuestionId,
+          code: editor.getValue()
+        })
+      });
+      const data = await res.json();
+      box.style.display = 'block';
+      if (!res.ok) {
+        box.style.background = 'rgba(239,68,68,0.2)';
+        box.textContent = data.error;
+        btn.textContent = 'Submission Closed';
+        return;
+      }
+      box.style.background = data.passed === data.total ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.2)';
+      box.innerHTML = `<strong>${data.status}</strong><br>Passed: ${data.passed}/${data.total} test cases<br>Score: <strong>${data.totalMarks}</strong> (Correctness: ${data.correctnessMarks}, Speed Bonus: ${data.speedBonus})`;
+      btn.textContent = 'Submitted';
+    };
+  </script>
+</body>
+</html>

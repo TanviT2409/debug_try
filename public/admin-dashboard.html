@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Admin Dashboard</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+  <div class="container">
+    <div class="card" style="display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <h1>Admin Control Panel</h1>
+        <p class="muted">Registered: <strong id="pCount">0</strong> | Status: <strong id="cStatus">waiting</strong></p>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button onclick="loadSamples()">Load Sample Questions</button>
+        <button class="btn-danger" onclick="endQuestion()">End Question</button>
+        <button class="btn-danger" onclick="endComp()">End Competition</button>
+        <a id="csvBtn" class="btn btn-success" href="#">Export CSV</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Questions</h2>
+      <div id="questionsList"></div>
+    </div>
+
+    <div class="card">
+      <h2>Live Admin Leaderboard</h2>
+      <table>
+        <thead>
+          <tr><th>Rank</th><th>Participant</th><th>Status</th><th>Score</th><th>Completed</th><th>Correctness</th><th>Time (s)</th></tr>
+        </thead>
+        <tbody id="adminBoard"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script>
+    document.getElementById('csvBtn').href = `${API_BASE}/api/admin/export-csv`;
+    const socket = io(API_BASE || undefined);
+
+    async function loadQuestions() {
+      const res = await fetch(`${API_BASE}/api/admin/questions`, { credentials: 'include' });
+      if (res.status === 401) window.location.href = 'admin-login.html';
+      const qs = await res.json();
+      document.getElementById('questionsList').innerHTML = qs.map(q => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border);">
+          <div><strong>${q.title}</strong> (${q.duration_seconds}s)</div>
+          <button class="btn-success" onclick="startQ(${q.id})">Start Question</button>
+        </div>
+      `).join('') || '<p class="muted">No questions yet. Click "Load Sample Questions".</p>';
+    }
+
+    async function loadSamples() {
+      await fetch(`${API_BASE}/api/admin/load-sample-questions`, { method: 'POST', credentials: 'include' });
+      loadQuestions();
+    }
+    async function startQ(id) {
+      await fetch(`${API_BASE}/api/admin/start-question/${id}`, { method: 'POST', credentials: 'include' });
+    }
+    async function endQuestion() {
+      await fetch(`${API_BASE}/api/admin/end-question`, { method: 'POST', credentials: 'include' });
+    }
+    async function endComp() {
+      await fetch(`${API_BASE}/api/admin/end-competition`, { method: 'POST', credentials: 'include' });
+    }
+
+    function renderBoard(rows) {
+      document.getElementById('pCount').textContent = rows.length;
+      document.getElementById('adminBoard').innerHTML = rows.map(r => `
+        <tr>
+          <td>#${r.rank}</td>
+          <td>${r.name} (${r.participant_id})</td>
+          <td>${r.online ? '🟢 Online' : '⚪ Offline'}</td>
+          <td><strong>${r.total_score}</strong></td>
+          <td>${r.questions_completed}</td>
+          <td>${r.total_passed}/${r.total_cases}</td>
+          <td>${r.total_time}s</td>
+        </tr>
+      `).join('');
+    }
+
+    socket.on('leaderboard_update', renderBoard);
+    socket.on('competition_state', (s) => document.getElementById('cStatus').textContent = s.status);
+    loadQuestions();
+    fetch(`${API_BASE}/api/leaderboard`).then(r => r.json()).then(renderBoard);
+  </script>
+</body>
+</html>

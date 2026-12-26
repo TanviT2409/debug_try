@@ -1,0 +1,28 @@
+[
+  {
+    "title": "Fix the Even/Odd Sum",
+    "description": "The program should read N integers (first line is N, second line has N space-separated integers) and print the sum of ONLY the even numbers. Fix the bug.",
+    "language_id": 71,
+    "buggy_code": "n = int(input())\nnums = list(map(int, input().split()))\ntotal = 0\nfor num in nums:\n    if num % 2 == 1:\n        total += num\nprint(total)",
+    "duration_seconds": 300,
+    "max_marks": 100,
+    "test_cases": [
+      { "input": "5\n1 2 3 4 5", "expected_output": "6" },
+      { "input": "4\n10 15 20 25", "expected_output": "30" },
+      { "input": "3\n1 3 5", "expected_output": "0" }
+    ]
+  },
+  {
+    "title": "Reverse String Palindrome Check",
+    "description": "Read a word and print YES if it is a palindrome (case-insensitive), otherwise print NO. Fix the bug.",
+    "language_id": 71,
+    "buggy_code": "word = input().strip()\nrev = word[::1]\nif word == rev:\n    print('YES')\nelse:\n    print('NO')",
+    "duration_seconds": 300,
+    "max_marks": 100,
+    "test_cases": [
+      { "input": "Madam", "expected_output": "YES" },
+      { "input": "racecar", "expected_output": "YES" },
+      { "input": "Python", "expected_output": "NO" }
+    ]
+  }
+]

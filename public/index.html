@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Register - College Debugging Competition</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container" style="max-width: 460px; margin-top: 80px;">
+    <div class="card">
+      <h2>College Debugging Competition</h2>
+      <p class="muted" style="margin-bottom: 18px;">Enter your full name to receive your participant ID and enter the waiting room.</p>
+      <input type="text" id="nameInput" placeholder="Enter your full name" required />
+      <button id="regBtn" style="width: 100%;">Join Competition</button>
+      <p id="errorMsg" style="color: var(--danger); margin-top: 12px;"></p>
+    </div>
+  </div>
+  <script src="js/config.js"></script>
+  <script>
+    if (localStorage.getItem('participant_id')) {
+      window.location.href = 'waiting.html';
+    }
+    document.getElementById('regBtn').onclick = async () => {
+      const name = document.getElementById('nameInput').value.trim();
+      const errEl = document.getElementById('errorMsg');
+      errEl.textContent = '';
+      const res = await fetch(`${API_BASE}/api/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name })
+      });
+      const data = await res.json();
+      if (!res.ok) { errEl.textContent = data.error; return; }
+      localStorage.setItem('participant_id', data.participant_id);
+      localStorage.setItem('participant_name', data.name);
+      window.location.href = 'waiting.html';
+    };
+  </script>
+</body>
+</html>
